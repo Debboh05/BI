@@ -1,0 +1,257 @@
+# EMPLOYMENT SUITABILITY PREDICTION - DECISION TREE
+print("=== EMPLOYMENT SUITABILITY PREDICTION USING DECISION TREE ===\n")
+
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+from sklearn.preprocessing import LabelEncoder
+
+print("✅ All libraries imported successfully!")
+
+print("\n📊 Creating employment dataset...")
+
+data = {
+    'age': [25, 30, 22, 35, 28, 45, 23, 32, 29, 26, 40, 21, 33, 27, 31, 38, 24, 36, 26, 34],
+    'education_level': ["Bachelor's", "Master's", "High School", "PhD", "Bachelor's", 
+                       "Master's", "High School", "Bachelor's", "Master's", "High School",
+                       "Bachelor's", "High School", "Master's", "Bachelor's", "PhD",
+                       "Master's", "Bachelor's", "PhD", "High School", "Master's"],
+    'years_of_experience': [2, 5, 1, 8, 3, 15, 0, 6, 4, 2, 12, 0, 7, 4, 6, 10, 1, 9, 2, 8],
+    'technical_test_score': [75, 85, 60, 90, 65, 80, 55, 78, 82, 58, 88, 50, 79, 72, 92, 85, 68, 89, 62, 84],
+    'interview_score': [7, 8, 5, 9, 6, 7, 4, 7, 8, 5, 8, 3, 7, 6, 9, 8, 5, 9, 4, 8],
+    'previous_employment': ["Yes", "Yes", "No", "Yes", "Yes", "Yes", "No", "Yes", "Yes", "Yes", 
+                           "Yes", "No", "Yes", "Yes", "Yes", "Yes", "No", "Yes", "Yes", "Yes"],
+    'suitable_for_employment': ["Yes", "Yes", "No", "Yes", "No", "Yes", "No", "Yes", "Yes", "No", 
+                               "Yes", "No", "Yes", "Yes", "Yes", "Yes", "No", "Yes", "No", "Yes"]
+}
+
+df = pd.DataFrame(data)
+print(f"✅ Dataset created with {len(df)} candidates")
+
+
+print("\n" + "="*60)
+print("STEP 1: DATA EXPLORATION")
+print("="*60)
+
+print("First 5 rows of the dataset:")
+print(df.head())
+print(f"\nDataset shape: {df.shape}")
+print(f"Columns: {list(df.columns)}")
+
+print("\nBasic statistics:")
+print(df.describe())
+
+print("\nMissing values:")
+print(df.isnull().sum())
+
+print("\nUnique values in categorical columns:")
+print(f"education_level: {df['education_level'].unique()}")
+print(f"previous_employment: {df['previous_employment'].unique()}")
+print(f"suitable_for_employment: {df['suitable_for_employment'].unique()}")
+
+
+print("\n" + "="*60)
+print("STEP 2: DATA PREPROCESSING")
+print("="*60)
+
+
+label_encoders = {}
+categorical_columns = ['education_level', 'previous_employment', 'suitable_for_employment']
+
+for column in categorical_columns:
+    le = LabelEncoder()
+    df[column] = le.fit_transform(df[column])
+    label_encoders[column] = le
+    print(f"✅ {column} encoded: {dict(zip(le.classes_, le.transform(le.classes_)))}")
+
+
+X = df.drop('suitable_for_employment', axis=1)
+y = df['suitable_for_employment']
+
+print(f"\nFeatures: {list(X.columns)}")
+print(f"Target variable: suitable_for_employment")
+
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+print(f"\nTraining set: {X_train.shape[0]} samples")
+print(f"Testing set: {X_test.shape[0]} samples")
+
+
+print("\n" + "="*60)
+print("STEP 3: MODEL TRAINING - DECISION TREE")
+print("="*60)
+
+dt_classifier = DecisionTreeClassifier(
+    random_state=42,
+    max_depth=4,
+    min_samples_split=5,
+    min_samples_leaf=2
+)
+
+dt_classifier.fit(X_train, y_train)
+print("✅ Decision Tree model trained successfully!")
+
+
+print("\n" + "="*60)
+print("STEP 4: MODEL EVALUATION")
+print("="*60)
+
+
+y_pred = dt_classifier.predict(X_test)
+
+
+accuracy = accuracy_score(y_test, y_pred)
+cm = confusion_matrix(y_test, y_pred)
+
+print(f"📊 Model Accuracy: {accuracy:.4f} ({accuracy*100:.2f}%)")
+
+print(f"\n📋 Confusion Matrix:")
+print("Actual\\Predicted  No  Yes")
+print(f"No               {cm[0][0]}   {cm[0][1]}")
+print(f"Yes              {cm[1][0]}   {cm[1][1]}")
+
+print(f"\n📈 Classification Report:")
+print(classification_report(y_test, y_pred, target_names=['Not Suitable', 'Suitable']))
+
+
+print("\n" + "="*60)
+print("STEP 5: FEATURE IMPORTANCE ANALYSIS")
+print("="*60)
+
+feature_importance = pd.DataFrame({
+    'feature': X.columns,
+    'importance': dt_classifier.feature_importances_
+}).sort_values('importance', ascending=False)
+
+print("Feature Importance Scores:")
+for idx, row in feature_importance.iterrows():
+    print(f"  {row['feature']}: {row['importance']:.4f}")
+
+
+print("\n" + "="*60)
+print("STEP 6: HYPOTHETICAL CANDIDATE PREDICTIONS")
+print("="*60)
+
+
+hypothetical_candidates = [
+    {
+        'age': 28,
+        'education_level': "Master's",
+        'years_of_experience': 5,
+        'technical_test_score': 85,
+        'interview_score': 9,
+        'previous_employment': "Yes"
+    },
+    {
+        'age': 22,
+        'education_level': "Bachelor's",
+        'years_of_experience': 1,
+        'technical_test_score': 65,
+        'interview_score': 6,
+        'previous_employment': "No"
+    },
+    {
+        'age': 35,
+        'education_level': "High School",
+        'years_of_experience': 2,
+        'technical_test_score': 45,
+        'interview_score': 4,
+        'previous_employment': "Yes"
+    }
+]
+
+print("Testing 3 hypothetical candidates:\n")
+
+for i, candidate in enumerate(hypothetical_candidates, 1):
+    
+    candidate_df = pd.DataFrame([candidate])
+    
+    
+    candidate_df['education_level'] = label_encoders['education_level'].transform(candidate_df['education_level'])
+    candidate_df['previous_employment'] = label_encoders['previous_employment'].transform(candidate_df['previous_employment'])
+    
+    
+    prediction = dt_classifier.predict(candidate_df)[0]
+    probabilities = dt_classifier.predict_proba(candidate_df)[0]
+    
+    result = "Suitable" if prediction == 1 else "Not Suitable"
+    confidence = probabilities[1] if prediction == 1 else probabilities[0]
+    
+    print(f"🎯 CANDIDATE {i}:")
+    print(f"   Profile: {candidate}")
+    print(f"   Prediction: {result}")
+    print(f"   Confidence: {confidence:.2%}")
+    print(f"   Probability - Suitable: {probabilities[1]:.2%}")
+    print(f"   Probability - Not Suitable: {probabilities[0]:.2%}")
+    print("   " + "-" * 40)
+
+
+print("\n" + "="*60)
+print("STEP 7: DECISION TREE VISUALIZATION")
+print("="*60)
+print("📊 Generating decision tree visualization...")
+
+plt.figure(figsize=(20, 12))
+plot_tree(
+    dt_classifier,
+    feature_names=X.columns,
+    class_names=['Not Suitable', 'Suitable'],
+    filled=True,
+    rounded=True,
+    fontsize=10,
+    proportion=True
+)
+plt.title('Decision Tree for Employment Suitability Prediction', fontsize=16, pad=20)
+plt.tight_layout()
+plt.show()
+
+
+plt.figure(figsize=(10, 6))
+sns.barplot(data=feature_importance, x='importance', y='feature', palette='viridis')
+plt.title('Feature Importance in Decision Tree Model')
+plt.xlabel('Importance Score')
+plt.ylabel('Features')
+plt.tight_layout()
+plt.show()
+
+
+plt.figure(figsize=(8, 6))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
+            xticklabels=['Not Suitable', 'Suitable'],
+            yticklabels=['Not Suitable', 'Suitable'])
+plt.title('Confusion Matrix')
+plt.xlabel('Predicted Label')
+plt.ylabel('True Label')
+plt.show()
+
+
+print("\n" + "="*60)
+print("🎉 ASSIGNMENT COMPLETED SUCCESSFULLY!")
+print("="*60)
+print("✅ All Tasks Completed:")
+print("   ✓ Data Loading and Exploration")
+print("   ✓ Data Preprocessing")
+print("   ✓ Model Building (Decision Tree)")
+print("   ✓ Model Visualization")
+print("   ✓ Model Testing and Prediction")
+print("   ✓ Model Evaluation")
+print("   ✓ Feature Importance Analysis")
+print("   ✓ Hypothetical Candidate Testing")
+print("\n📊 Model Performance Summary:")
+print(f"   • Accuracy: {accuracy:.4f} ({accuracy*100:.2f}%)")
+print(f"   • Most Important Feature: {feature_importance.iloc[0]['feature']}")
+print(f"   • Tree Depth: {dt_classifier.get_depth()}")
+print(f"   • Number of Features: {X.shape[1]}")
+print(f"   • Dataset Size: {len(df)} candidates")
+print("\n🚀 The model can successfully predict employment suitability!")
+print("="*60)
+
+input("\nPress Enter to exit...")
